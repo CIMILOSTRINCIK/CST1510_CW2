@@ -7,8 +7,6 @@
 [![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/built%20with-Streamlit-ff4b4b.svg)](https://streamlit.io/)
 
-Demo video · [add link after recording] 
-
 <img src="docs/screenshot-dashboard.png" alt="Dashboard showing cases per 100,000 people" width="800">
 
 </div>
@@ -125,7 +123,7 @@ cst1510cw2/
 
 ## Deployment
 
-The app is deployed on Streamlit Community Cloud.
+The app is [deployed](https://cst1510cw2-git.streamlit.app/) on Streamlit Community Cloud. The admin credentials and Groq API key are stored in Streamlit Cloud Secrets.
 
 1. Push the repository to GitHub.
 2. Select the repository, main branch and main.py in Streamlit Community Cloud.
