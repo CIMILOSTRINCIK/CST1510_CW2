@@ -8,6 +8,15 @@ Each row can be found by its row_id (SQLite's built-in rowid).
 import pandas as pd
 
 TABLE = "records"
+COUNT_COLUMNS = ["cases", "deaths", "recovered", "active", "tests", "population"]
+
+def initialise_records(conn, csv_path):
+    """Load the CSV on the first run without replacing existing edits."""
+    table = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", (TABLE,)
+    ).fetchone()
+    if table is None:
+        load_csv(conn, csv_path)
 
 
 def load_csv(conn, csv_path):
@@ -41,6 +50,15 @@ def _check_column(conn, column):
         raise ValueError(f"Unknown column: {column}")
 
 
+def check_value(column, value):
+    if column in ("country", "continent"):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{column} cannot be empty.")
+    elif column in COUNT_COLUMNS:
+        if not valid_count(value):
+            raise ValueError(f"{column} must be a non-negative whole number.")
+
+
 def search_records(conn, column, text):
     """Rows where a column contains some text."""
     _check_column(conn, column)
@@ -52,6 +70,7 @@ def add_record(conn, values):
     """INSERT one row. 'values' is a dictionary {column: value}."""
     for column in values:
         _check_column(conn, column)
+        check_value(column, values[column])
     names = ", ".join(values)
     marks = ", ".join("?" for _ in values)
     cur = conn.cursor()
@@ -62,6 +81,7 @@ def add_record(conn, values):
 def update_record(conn, row_id, column, value):
     """UPDATE one value in one row. Returns how many rows changed (0 if the row_id does not exist)."""
     _check_column(conn, column)
+    check_value(column, value)
     cur = conn.cursor()
     cur.execute(f"UPDATE {TABLE} SET {column} = ? WHERE rowid = ?", (value, row_id))
     conn.commit()
@@ -74,3 +94,12 @@ def delete_record(conn, row_id):
     cur.execute(f"DELETE FROM {TABLE} WHERE rowid = ?", (row_id,))
     conn.commit()
     return cur.rowcount
+
+
+def valid_count(value):
+    if not isinstance(value, (int, float)):
+        return False
+    # SQLite stores signed integers of up to 64 bits.
+    if not 0 <= value < 2**63:
+        return False
+    return value == int(value)

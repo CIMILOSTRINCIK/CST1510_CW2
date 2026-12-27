@@ -5,23 +5,26 @@ Run it:  streamlit run main.py
 """
 
 import streamlit as st
+from pathlib import Path
 
 from app_model.db import connect_database
+from app_model.records import initialise_records
 from app_model.schema import create_user_table
 from app_model.session import init_session, log_in, log_out
-from app_model.users import get_user, login_user, register_user
+from app_model.users import get_user, login_user, register_user, setup_admin
 
-st.set_page_config(page_title="CST1510 Data App", layout="wide")
+st.set_page_config(page_title="COVID-19 Data Explorer", layout="wide")
 init_session()
 
 conn = connect_database()
 create_user_table(conn)
-
-st.title("CST1510 Data App")
+initialise_records(conn, Path(__file__).parent / "DATA" / "raw.csv")
+setup_admin(conn)
+st.title("COVID-19 Data Explorer")
 
 if st.session_state["logged_in"]:
     st.success(f"You are logged in as {st.session_state['username']}.")
-    st.write("Use the menu on the left: **Data**, **Dashboard** and **Manage**.")
+    st.write("Open **Data** or **Dashboard**. Admins can also use **Manage** and **Ask AI**.")
     if st.button("Log out"):
         log_out()
         st.rerun()

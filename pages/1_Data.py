@@ -16,7 +16,7 @@ conn = connect_database()
 
 try:
     df = get_all_records(conn)
-except Exception:          # the records table does not exist yet
+except Exception:
     st.info("The database has no data yet. Run `python load_data.py` in the terminal first.")
     st.stop()
 
@@ -27,10 +27,16 @@ search_text = right.text_input("Contains")
 if search_text:
     df = search_records(conn, search_column, search_text)
 
+if df.empty:
+    conn.close()
+    st.info("No records match your search.")
+    st.stop()
+
 # filter by cases
 low, high = float(df["cases"].min()), float(df["cases"].max())
-chosen = st.slider("cases range", low, high, (low, high))
-df = df[df["cases"].between(*chosen)]
+if low < high:
+    chosen = st.slider("cases range", low, high, (low, high))
+    df = df[df["cases"].between(*chosen)]
 
 # sort
 sort_column = st.selectbox("Sort by", df.columns)

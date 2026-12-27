@@ -1,10 +1,10 @@
-#How many records with a value above the average?
 """
 pages/2_Dashboard.py - Week 11: numbers and charts about the data.
 """
 
 import streamlit as st
 
+from app_model.analytics import CountryComparison, DashboardAnalytics
 from app_model.db import connect_database
 from app_model.records import get_all_records
 from app_model.session import require_login
@@ -38,21 +38,25 @@ if df.empty:
     st.stop()
 
 # headline numbers
+analytics = DashboardAnalytics(df)
+summary = analytics.summary(value)
 c1, c2, c3 = st.columns(3)
 c1.metric("Rows", len(df))
-c2.metric(f"Average {value}", round(df[value].mean(), 2))
-c3.metric(f"Highest {value}", df[value].max())
-
-average = df[value].mean()
-above_average = (df[value] > average).sum()
-st.metric("Records above average", above_average)
+c2.metric(f"Average {value}", round(summary["average"], 2))
+c3.metric(f"Highest {value}", summary["highest"])
+#How many records with a value above the average?
+st.metric("Records above average", summary["above_average"])
 
 # charts
 left, right = st.columns(2)
 left.subheader(f"Rows per {category}")
 left.bar_chart(df[category].value_counts())
 right.subheader(f"Average {value} per {category}")
-right.bar_chart(df.groupby(category)[value].mean())
+right.bar_chart(analytics.group_average(category, value))
 
 st.subheader(f"Every row: {value}")
 st.line_chart(df[value].reset_index(drop=True))
+
+st.subheader("Cases per 100,000 people")
+rates = CountryComparison(df).compare().head(10)
+st.bar_chart(rates.set_index("country")["cases_per_100k"])
